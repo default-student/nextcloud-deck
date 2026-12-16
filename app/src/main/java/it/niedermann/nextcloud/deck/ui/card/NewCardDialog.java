@@ -47,6 +47,8 @@ public class NewCardDialog extends ThemedDialogFragment implements DialogInterfa
     private static final String KEY_STACK_ID = "stack_id";
 
     private Account account;
+    @Nullable
+    private SimilarCardsController similarCards;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -96,16 +98,27 @@ public class NewCardDialog extends ThemedDialogFragment implements DialogInterfa
             }
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(inputIsValid);
             dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(inputIsValid);
+            similarCards.onQueryChanged(s);
         }));
+
+        similarCards = new SimilarCardsController(binding.similarCards, card -> newCardViewModel
+                .createEditIntent(requireContext(), account.getId(), card.boardLocalId, card.localId)
+                .thenAcceptAsync(intent -> {
+                    startActivity(intent);
+                    dismiss();
+                }, getMainExecutor(requireContext())));
+        similarCards.setFinder(newCardViewModel.createDuplicateCardFinder(account.getId()));
 
         distinctUntilChanged(isPending).observe(this, isPending -> {
             if (isPending) {
                 binding.inputWrapper.setVisibility(View.INVISIBLE);
+                similarCards.setVisible(false);
                 binding.progressCircular.setVisibility(View.VISIBLE);
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
                 dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);
             } else {
                 binding.inputWrapper.setVisibility(View.VISIBLE);
+                similarCards.setVisible(true);
                 binding.progressCircular.setVisibility(View.GONE);
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(true);
                 dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);
@@ -135,6 +148,9 @@ public class NewCardDialog extends ThemedDialogFragment implements DialogInterfa
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (similarCards != null) {
+            similarCards.destroy();
+        }
         this.binding = null;
     }
 

@@ -84,6 +84,8 @@
     <string name="add_account">Konto hinzufügen</string>
     <string name="choose_account">Konto auswählen</string>
     <string name="add_card">Karte hinzufügen</string>
+    <string name="similar_cards_title">Ähnliche Karten</string>
+    <string name="similar_card_archived">archiviert</string>
     <string name="activity">Aktivität</string>
     <string name="add_list">Liste hinzufügen</string>
     <string name="rename_list">Liste umbenennen</string>

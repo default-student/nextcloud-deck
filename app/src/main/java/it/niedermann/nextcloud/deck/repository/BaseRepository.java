@@ -33,6 +33,7 @@ import it.niedermann.nextcloud.deck.model.appwidgets.StackWidgetModel;
 import it.niedermann.nextcloud.deck.model.enums.DBStatus;
 import it.niedermann.nextcloud.deck.model.full.FullBoard;
 import it.niedermann.nextcloud.deck.model.full.FullCard;
+import it.niedermann.nextcloud.deck.model.internal.CardDuplicateCandidate;
 import it.niedermann.nextcloud.deck.model.full.FullCardWithProjects;
 import it.niedermann.nextcloud.deck.model.full.FullSingleCardWidgetModel;
 import it.niedermann.nextcloud.deck.model.full.FullStack;
@@ -312,6 +313,11 @@ public class BaseRepository {
 
     public LiveData<Map<Stack, List<FullCard>>> searchCards(final long accountId, final long localBoardId, @NonNull String term, int limit) {
         return dataBaseAdapter.searchCards(accountId, localBoardId, term, limit);
+    }
+
+    @WorkerThread
+    public List<CardDuplicateCandidate> getDuplicateCandidatesDirectly(final long accountId) {
+        return dataBaseAdapter.getDuplicateCandidatesDirectly(accountId);
     }
 
     // --- User search ---

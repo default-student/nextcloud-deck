@@ -6,9 +6,11 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.ViewModel;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 
 import it.niedermann.nextcloud.deck.repository.BaseRepository;
+import it.niedermann.nextcloud.deck.ui.card.DuplicateCardFinder;
 import it.niedermann.nextcloud.deck.util.ExecutorServiceProvider;
 
 /**
@@ -36,5 +38,12 @@ public abstract class BaseViewModel extends AndroidViewModel {
         this.application = application;
         this.baseRepository = baseRepository;
         this.executor = executor;
+    }
+
+    /**
+     * Loads all cards of the given account into an in-memory index for duplicate detection.
+     */
+    public CompletableFuture<DuplicateCardFinder> createDuplicateCardFinder(long accountId) {
+        return CompletableFuture.supplyAsync(() -> new DuplicateCardFinder(baseRepository.getDuplicateCandidatesDirectly(accountId)));
     }
 }

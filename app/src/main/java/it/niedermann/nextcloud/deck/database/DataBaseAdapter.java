@@ -72,6 +72,7 @@ import it.niedermann.nextcloud.deck.model.enums.EDoneType;
 import it.niedermann.nextcloud.deck.model.enums.EDueType;
 import it.niedermann.nextcloud.deck.model.full.FullBoard;
 import it.niedermann.nextcloud.deck.model.full.FullCard;
+import it.niedermann.nextcloud.deck.model.internal.CardDuplicateCandidate;
 import it.niedermann.nextcloud.deck.model.full.FullCardWithProjects;
 import it.niedermann.nextcloud.deck.model.full.FullSingleCardWidgetModel;
 import it.niedermann.nextcloud.deck.model.full.FullStack;
@@ -1031,6 +1032,11 @@ public class DataBaseAdapter {
         validateSearchTerm(searchTerm);
         return new ReactiveLiveData<>(db.getLabelDao().searchNotYetAssignedLabelsByTitle(accountId, boardId, notYetAssignedToLocalCardId, "%" + searchTerm.trim() + "%"))
                 .distinctUntilChanged();
+    }
+
+    @WorkerThread
+    public List<CardDuplicateCandidate> getDuplicateCandidatesDirectly(final long accountId) {
+        return db.getCardDao().getDuplicateCandidatesDirectly(accountId);
     }
 
     /**

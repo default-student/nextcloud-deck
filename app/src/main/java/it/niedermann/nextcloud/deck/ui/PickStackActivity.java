@@ -19,6 +19,8 @@ import it.niedermann.nextcloud.deck.model.Account;
 import it.niedermann.nextcloud.deck.model.Board;
 import it.niedermann.nextcloud.deck.model.Stack;
 import it.niedermann.nextcloud.deck.remote.api.IResponseCallback;
+import it.niedermann.nextcloud.deck.ui.card.EditActivity;
+import it.niedermann.nextcloud.deck.ui.card.SimilarCardsController;
 import it.niedermann.nextcloud.deck.ui.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.deck.ui.exception.ExceptionHandler;
 import it.niedermann.nextcloud.deck.ui.pickstack.PickStackFragment;
@@ -34,6 +36,10 @@ public abstract class PickStackActivity extends AppCompatActivity implements The
 
     private ActivityPickStackBinding binding;
     private PickStackViewModel viewModel;
+    @Nullable
+    private SimilarCardsController similarCards;
+    @Nullable
+    private Long similarCardsAccountId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,7 +91,17 @@ public abstract class PickStackActivity extends AppCompatActivity implements The
         if (requireContent()) {
             viewModel.setContentIsSatisfied(false);
             binding.inputWrapper.setVisibility(View.VISIBLE);
-            binding.input.addTextChangedListener(new OnTextChangedWatcher(s -> viewModel.setContentIsSatisfied(s != null && !s.trim().isEmpty())));
+            similarCards = new SimilarCardsController(binding.similarCards, card -> {
+                final var account = viewModel.getAccount();
+                if (account != null) {
+                    startActivity(EditActivity.createEditCardIntent(this, account, card.boardLocalId, card.localId));
+                    finish();
+                }
+            });
+            binding.input.addTextChangedListener(new OnTextChangedWatcher(s -> {
+                viewModel.setContentIsSatisfied(s != null && !s.trim().isEmpty());
+                similarCards.onQueryChanged(s);
+            }));
         } else {
             viewModel.setContentIsSatisfied(true);
         }
@@ -94,12 +110,19 @@ public abstract class PickStackActivity extends AppCompatActivity implements The
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (similarCards != null) {
+            similarCards.destroy();
+        }
         this.binding = null;
     }
 
     @Override
     public void onStackPicked(@NonNull Account account, @Nullable Board board, @Nullable Stack stack) {
         viewModel.setSelected(account, board, stack);
+        if (similarCards != null && !Long.valueOf(account.getId()).equals(similarCardsAccountId)) {
+            similarCardsAccountId = account.getId();
+            similarCards.setFinder(viewModel.createDuplicateCardFinder(account.getId()));
+        }
         applyTheme(board == null
                 ? ContextCompat.getColor(this, R.color.onSurface)
                 : board.getColor()

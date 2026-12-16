@@ -13,6 +13,7 @@ import java.util.List;
 import it.niedermann.nextcloud.deck.model.Card;
 import it.niedermann.nextcloud.deck.model.full.FullCard;
 import it.niedermann.nextcloud.deck.model.full.FullCardWithProjects;
+import it.niedermann.nextcloud.deck.model.internal.CardDuplicateCandidate;
 
 @Dao
 public interface CardDao extends GenericDao<Card> {
@@ -148,6 +149,18 @@ public interface CardDao extends GenericDao<Card> {
             "and c.archived = 0 " +
             "order by s.`order`, c.`order`")
     LiveData<List<FullCard>> searchCard(long accountId, long localBoardId, String term);
+
+    @Query("SELECT c.localId AS localId, b.localId AS boardLocalId, c.title AS title, c.description AS description, " +
+            "s.title AS stackTitle, b.title AS boardTitle, (c.archived <> 0 OR b.archived <> 0) AS archived " +
+            "FROM card c " +
+            "join stack s on s.localId = c.stackId " +
+            "join board b on b.localId = s.boardId " +
+            "WHERE c.accountId = :accountId " +
+            "and c.status <> 3 and s.status <> 3 and b.status <> 3 " +
+            "and (c.deletedAt is null or c.deletedAt = 0) " +
+            "and (s.deletedAt is null or s.deletedAt = 0) " +
+            "and (b.deletedAt is null or b.deletedAt = 0)")
+    List<CardDuplicateCandidate> getDuplicateCandidatesDirectly(long accountId);
     @Query("SELECT s.localId FROM card s")
     List<Long>  getAllIDs();
 
