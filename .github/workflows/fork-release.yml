@@ -165,42 +165,17 @@ jobs:
               git commit -m "chore: integrate upstream release ${upstream_tag}"
               git push origin HEAD:refs/heads/master
               source_basis="Integrated exact upstream version tag ${upstream_tag}."
-              integrated=true
             else
-              # No new upstream version: build only if code changed since the last fork release.
-              last_result="$(curl --silent --show-error -w '\n%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=100")"
-              last_status="${last_result##*$'\n'}"
-              [[ "$last_status" == '200' ]] || { echo "Fork release listing failed with HTTP ${last_status}." >&2; exit 1; }
-              printf '%s' "${last_result%$'\n'*}" > "$RUNNER_TEMP/last-fork-releases.json"
-              release_sha="$(python3 - "$RUNNER_TEMP/last-fork-releases.json" <<'PY'
-          import json, re, sys
-          from pathlib import Path
-          releases = json.loads(Path(sys.argv[1]).read_text())
-          valid = [r for r in releases if not r.get('draft') and r.get('published_at') and any(a.get('name') == 'nextcloud-deck-fork.apk' for a in r.get('assets', []))]
-          valid.sort(key=lambda r: r.get('published_at') or '')
-          match = re.search(r'Fork source commit: `([0-9a-f]{40})`', valid[-1].get('body') or '') if valid else None
-          print(match.group(1) if match else '')
-          PY
-          )"
-              if [[ -n "$release_sha" ]] && git cat-file -e "${release_sha}^{commit}" 2>/dev/null \
-                && git diff --quiet "$release_sha" HEAD -- . ':!.github' ':!*.md' ':!docs'; then
-                echo "No new upstream version and no code changes since fork release source ${release_sha}; nothing to build."
-                echo 'skip=true' >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
+              # Scheduled runs build only after merging a new upstream version in this run.
+              echo 'No new upstream version was merged; nothing to build.'
+              echo 'skip=true' >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-          fi
-          if [[ "${integrated:-false}" == 'true' ]]; then
-            :
           elif [[ -f "$pending_file" ]]; then
             upstream_tag="$(jq -r '.tag' "$pending_file")"
             upstream_sha="$(git rev-parse "refs/tags/upstream/${upstream_tag}^{commit}")"
             upstream_body="$(jq -r '.body' "$pending_file")"
-            if [[ "$EVENT_NAME" == 'schedule' ]]; then
-              source_basis="Retrying pending upstream release ${upstream_tag}."
-            else
-              source_basis="Fork master source; pending upstream release ${upstream_tag}."
-            fi
+            source_basis="Fork master source; pending upstream release ${upstream_tag}."
           else
             upstream_body="This is a customized development snapshot. The initial source includes upstream development beyond the known version tag 1.26.3, and is not represented as a build solely from that older tag."
             source_basis='Initial development snapshot based on customized master; not a build solely from tag 1.26.3.'

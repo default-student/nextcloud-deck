@@ -114,14 +114,6 @@ def unpublished_pending_notes(pending: dict[str, Any], releases: list[dict[str, 
 
 
 
-def schedule_action(event: str, selection: dict[str, Any], has_pending: bool) -> str:
-    if event != "schedule":
-        return "release-current-source"
-    if selection.get("selected") is not None:
-        return "integrate-and-release"
-    return "retry-pending" if has_pending else "skip-no-change"
-
-
 def find_source_release(releases: list[dict[str, Any]], source_sha: str, asset_name: str) -> dict[str, Any] | None:
     marker = f"Fork source commit: `{source_sha}`"
     matches = [release for release in releases

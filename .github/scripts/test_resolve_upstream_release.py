@@ -52,12 +52,6 @@ class ReleaseResolverTests(unittest.TestCase):
         self.assertNotIn("Original notes", resolver.aggregate_release_notes(
             resolver.unpublished_pending_notes(pending_state, successful, asset), next_release))
 
-    def test_schedule_push_retry_and_no_change_paths(self):
-        self.assertEqual(resolver.schedule_action("push", {"selected": None}, False), "release-current-source")
-        self.assertEqual(resolver.schedule_action("schedule", {"selected": None}, False), "skip-no-change")
-        self.assertEqual(resolver.schedule_action("schedule", {"selected": None}, True), "retry-pending")
-        self.assertEqual(resolver.schedule_action("schedule", {"selected": {"tag_name": "v1.2.0"}}, False), "integrate-and-release")
-
     def test_release_dedup_ignores_drafts_and_prefers_existing_asset(self):
         releases = [
             {"draft": True, "published_at": None, "tag_name": "draft", "body": "Fork source commit: `abc`", "assets": [{"name": "app.apk"}]},
