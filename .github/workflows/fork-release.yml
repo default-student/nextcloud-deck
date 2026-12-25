@@ -290,6 +290,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - name: Guard server compatibility (fork features stay client-only)
+        env:
+          UPSTREAM_SHA: ${{ needs.resolve-source.outputs.upstream_sha }}
+        run: bash .github/scripts/check_server_compat.sh "$UPSTREAM_SHA" HEAD
       - name: Build unsigned APK from the release source
         env:
           SOURCE_SHA: ${{ needs.resolve-source.outputs.source_sha }}

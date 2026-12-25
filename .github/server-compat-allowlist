@@ -1,0 +1,3 @@
+# Server-facing files the fork changes on purpose, after a review that every server
+# supported by upstream still works. One path per line, followed by the reason.
+# Checked by .github/scripts/check_server_compat.sh.
