@@ -14,8 +14,8 @@ source_ref="${2:-HEAD}"
 allowlist="$(dirname "$0")/../server-compat-allowlist"
 base='app/src/main/java/it/niedermann/nextcloud/deck'
 
-# Requests, responses, JSON mapping and sync logic; serialized models; database schema.
-protected_regex="^(${base}/remote/(api|adapters|helpers)/|${base}/model/(?!internal/)|${base}/database/(DeckDatabase\.java|migration/)|app/schemas/)"
+# Sync and server communication (all of remote/), serialized models, database schema. See AGENTS.md.
+protected_regex="^(${base}/remote/|${base}/repository/(SyncRepository|FullSynchronization)\.java|${base}/model/(?!internal/)|${base}/database/(DeckDatabase\.java|migration/)|app/schemas/)"
 
 changed="$(git diff --name-only "${upstream_ref}" "${source_ref}" | grep -P "${protected_regex}" || true)"
 
