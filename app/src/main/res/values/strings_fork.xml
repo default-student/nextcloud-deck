@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork-only resources, kept apart from upstream files to avoid merge conflicts. -->
+<resources>
+    <string name="due_date_quick_pick_15_minutes">In 15 min</string>
+    <string name="due_date_quick_pick_1_hour">In 1 hour</string>
+    <string name="due_date_quick_pick_today">Today</string>
+    <string name="due_date_quick_pick_tomorrow">Tomorrow</string>
+    <string name="due_date_quick_pick_times_today">Set time today</string>
+    <string name="due_date_quick_pick_times_tomorrow">Set time tomorrow</string>
+    <string name="due_date_quick_pick_show_times">%1$s, %2$s</string>
+    <string name="due_date_quick_pick_at_day_time">%1$s at %2$s</string>
+    <string name="similar_cards_title">Similar cards</string>
+    <string name="similar_card_location" translatable="false">%1$s · %2$s</string>
+    <string name="similar_card_archived">archived</string>
+    <string name="settings_local_due_reminders">Local due reminders</string>
+    <string name="settings_local_due_reminders_summary">Show reminders from synced card due dates, even without Google Play push.</string>
+    <string name="settings_local_due_reminders_exact_alarm_title">Precise reminder timing</string>
+    <string name="settings_local_due_reminders_exact_alarm_allowed">Exact alarm access is allowed. Tap to manage Android settings.</string>
+    <string name="settings_local_due_reminders_exact_alarm_denied">Exact alarm access is off. Tap to manage it; Android may delay reminders without it.</string>
+    <string name="settings_local_due_reminders_full_screen_title">Full-screen alerts on the lock screen</string>
+    <string name="settings_local_due_reminders_full_screen_allowed">Android allows Deck to open a full-screen reminder. Tap to manage this access.</string>
+    <string name="settings_local_due_reminders_full_screen_denied">Full-screen access is off. Tap to manage it; reminders can still appear as lock-screen notifications.</string>
+    <string name="local_due_reminders_channel_name">Due reminders</string>
+    <string name="local_due_reminders_channel_description">Card due-date reminders from Deck</string>
+    <string name="local_due_reminder_notification_title">%1$s is due</string>
+    <string name="local_due_reminder_notification_text">%1$s · %2$s · %3$s</string>
+    <string name="local_due_reminder_fullscreen_title">Due reminder</string>
+    <string name="local_due_reminder_mark_complete">Mark complete</string>
+    <string name="local_due_reminder_snooze">Snooze 5 min</string>
+    <string name="local_due_reminder_snooze_short">Snooze</string>
+    <string name="local_due_reminder_open_card">Open card</string>
+    <string name="local_due_reminder_dismiss">Dismiss</string>
+    <string name="local_due_reminder_account">%1$s on %2$s</string>
+    <string name="local_due_reminder_completed">Card marked complete</string>
+    <string name="local_due_reminder_snoozed">Snoozed for 5 minutes</string>
+    <string name="local_due_reminder_unavailable">This reminder is no longer available</string>
+    <string name="local_due_reminder_untitled_card">Untitled card</string>
+</resources>

@@ -47,6 +47,7 @@ import it.niedermann.nextcloud.deck.model.Label;
 import it.niedermann.nextcloud.deck.model.User;
 import it.niedermann.nextcloud.deck.model.full.FullCard;
 import it.niedermann.nextcloud.deck.remote.api.IResponseCallback;
+import it.niedermann.nextcloud.deck.repository.PreferencesRepository;
 import it.niedermann.nextcloud.deck.ui.card.DependentAutoCompleteAdapter;
 import it.niedermann.nextcloud.deck.ui.card.EditCardViewModel;
 import it.niedermann.nextcloud.deck.ui.card.LabelAutoCompleteAdapter;
@@ -56,13 +57,19 @@ import it.niedermann.nextcloud.deck.ui.card.assignee.CardAssigneeListener;
 import it.niedermann.nextcloud.deck.ui.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.deck.ui.theme.ThemeUtils;
 import it.niedermann.nextcloud.deck.ui.theme.ThemedSnackbar;
+import it.niedermann.nextcloud.deck.ui.view.InterceptableMarkdownViewer;
 import it.niedermann.nextcloud.deck.util.CallbackUtil;
+import it.niedermann.nextcloud.deck.util.ExternalImageUtil;
 import okhttp3.Headers;
 
 public class CardDetailsFragment extends Fragment implements
         CardStartDateView.StartDateChangedListener,
         CardDueDateView.DueDateChangedListener,
-        CardAssigneeListener {
+        CardAssigneeListener,
+        InterceptableMarkdownViewer.OnImageInterceptedListener {
+
+    private enum HideExternalImages { HIDE, SHOW, ASK }
+    private HideExternalImages hideExternalImages = HideExternalImages.ASK;
 
     private FragmentCardEditTabDetailsBinding binding;
     private EditCardViewModel viewModel;
@@ -131,17 +138,6 @@ public class CardDetailsFragment extends Fragment implements
         });
     }
 
-//    @Override
-//    public void onResume() {
-//        super.onResume();
-//
-//        // https://github.com/wdullaer/MaterialDateTimePicker#why-are-my-callbacks-lost-when-the-device-changes-orientation
-//        final var dpd = (DatePickerDialog) getChildFragmentManager().findFragmentByTag(ThemedDatePickerDialog.class.getCanonicalName());
-//        final var tpd = (TimePickerDialog) getChildFragmentManager().findFragmentByTag(ThemedTimePickerDialog.class.getCanonicalName());
-//        if (tpd != null) tpd.setOnTimeSetListener(this);
-//        if (dpd != null) dpd.setOnDateSetListener(this);
-//    }
-
 
     @Override
     public void onDestroyView() {
@@ -177,11 +173,21 @@ public class CardDetailsFragment extends Fragment implements
             dependentsAdapter.applyTheme(color);
         }
 
+        binding.externalImagesAlert.applyTheme(utils);
+
         // TODO apply correct branding on the BrandedDatePicker
     }
 
     private void setupDescription() {
+        final var preferencesRepository = new PreferencesRepository(requireContext());
+        if (preferencesRepository.isAlwaysShowExternalImages()) {
+            hideExternalImages = HideExternalImages.SHOW;
+        } else {
+            hideExternalImages = HideExternalImages.ASK;
+        }
+
         binding.descriptionViewer.setMovementMethod(LinkMovementMethod.getInstance());
+        binding.descriptionViewer.setOnImageInterceptedListener(this);
         binding.descriptionViewer.setMarkdownString(viewModel.getFullCard().getCard().getDescription());
 
         if (viewModel.canEdit()) {
@@ -223,6 +229,38 @@ public class CardDetailsFragment extends Fragment implements
 
             viewModel.descriptionChangedFromExternal().observe(getViewLifecycleOwner(), description -> binding.descriptionViewer.setMarkdownString(description));
         }
+    }
+
+    @Override
+    public boolean onImageIntercepted(@NonNull String url) {
+        return ExternalImageUtil.shouldRenderImage(
+                viewModel != null ? viewModel.getAccount() : null,
+                url,
+                new PreferencesRepository(requireContext()).isAlwaysShowExternalImages(),
+                hideExternalImages == HideExternalImages.SHOW,
+                () -> CallbackUtil.runOnUiThread(this, this::showExternalImagesBanner)
+        );
+    }
+
+    private void showExternalImagesBanner() {
+        if (binding == null) {
+            return;
+        }
+        binding.externalImagesAlert.setVisibility(VISIBLE);
+        binding.externalImagesAlert.setOnShowOnceListener(this::unhideExternalImages);
+        binding.externalImagesAlert.setOnShowAlwaysListener(() -> {
+            new PreferencesRepository(requireContext()).setAlwaysShowExternalImages(true);
+            unhideExternalImages();
+        });
+    }
+
+    private void unhideExternalImages() {
+        if (binding == null) {
+            return;
+        }
+        hideExternalImages = HideExternalImages.SHOW;
+        binding.externalImagesAlert.setVisibility(GONE);
+        binding.descriptionViewer.rerender();
     }
 
     private void registerEditorListener(@NonNull MarkdownEditor editor) {

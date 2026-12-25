@@ -12,6 +12,7 @@
     <string name="simple_copy">Copy</string>
     <string name="simple_synchronization">Synchronization</string>
     <string name="simple_appearance">Appearance</string>
+    <string name="simple_behavior">Behavior</string>
     <string name="simple_error">Error</string>
     <string name="simple_exception">Exception</string>
     <string name="simple_close">Close</string>
@@ -72,14 +73,6 @@
     <string name="hint_assign_people">Assign users</string>
     <string name="hint_due_date_date">Due date</string>
     <string name="hint_due_date_time">Time</string>
-    <string name="due_date_quick_pick_15_minutes">In 15 min</string>
-    <string name="due_date_quick_pick_1_hour">In 1 hour</string>
-    <string name="due_date_quick_pick_today">Today</string>
-    <string name="due_date_quick_pick_tomorrow">Tomorrow</string>
-    <string name="due_date_quick_pick_times_today">Set time today</string>
-    <string name="due_date_quick_pick_times_tomorrow">Set time tomorrow</string>
-    <string name="due_date_quick_pick_show_times">%1$s, %2$s</string>
-    <string name="due_date_quick_pick_at_day_time">%1$s at %2$s</string>
     <string name="hint_start_date_date">Start date</string>
     <string name="hint_start_date_time">Time</string>
 
@@ -89,9 +82,6 @@
     <string name="add_account">Add account</string>
     <string name="choose_account">Choose account</string>
     <string name="add_card">Add card</string>
-    <string name="similar_cards_title">Similar cards</string>
-    <string name="similar_card_location" translatable="false">%1$s · %2$s</string>
-    <string name="similar_card_archived">archived</string>
     <string name="activity">Activity</string>
     <string name="add_list">Add list</string>
     <string name="rename_list">Rename list</string>
@@ -165,17 +155,14 @@
     <string name="settings_etags_summary">Speeds up synchronization</string>
     <string name="settings_background_sync">Background synchronization</string>
     <string name="settings_push_notifications">Push notifications</string>
-    <string name="settings_local_due_reminders">Local due reminders</string>
-    <string name="settings_local_due_reminders_summary">Show reminders from synced card due dates, even without Google Play push.</string>
-    <string name="settings_local_due_reminders_exact_alarm_title">Precise reminder timing</string>
-    <string name="settings_local_due_reminders_exact_alarm_allowed">Exact alarm access is allowed. Tap to manage Android settings.</string>
-    <string name="settings_local_due_reminders_exact_alarm_denied">Exact alarm access is off. Tap to manage it; Android may delay reminders without it.</string>
-    <string name="settings_local_due_reminders_full_screen_title">Full-screen alerts on the lock screen</string>
-    <string name="settings_local_due_reminders_full_screen_allowed">Android allows Deck to open a full-screen reminder. Tap to manage this access.</string>
-    <string name="settings_local_due_reminders_full_screen_denied">Full-screen access is off. Tap to manage it; reminders can still appear as lock-screen notifications.</string>
     <string name="settings_compress_image_attachments">Compress images on upload</string>
     <string name="search_in">Search in %1$s</string>
     <string name="settings_compress_image_attachments_summary">Faster upload, less quality</string>
+    <string name="settings_show_external_images">Always load external resources</string>
+    <string name="settings_show_external_images_summary">Automatically load external images in Markdown content</string>
+    <string name="alert_external_images">External images are hidden for your privacy</string>
+    <string name="alert_external_images_action_show">Show this time</string>
+    <string name="alert_external_images_action_always">Show always</string>
     <string name="pref_value_wifi_and_mobile">Sync on Wi-Fi and mobile data</string>
     <string name="pref_value_wifi_only">Sync only on Wi-Fi</string>
     <string-array name="darkmode_entries">
@@ -213,21 +200,6 @@
     <string name="task_count">%1$s/%2$s</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="updating_card">Updating card…</string>
-    <string name="local_due_reminders_channel_name">Due reminders</string>
-    <string name="local_due_reminders_channel_description">Card due-date reminders from Deck</string>
-    <string name="local_due_reminder_notification_title">%1$s is due</string>
-    <string name="local_due_reminder_notification_text">%1$s · %2$s · %3$s</string>
-    <string name="local_due_reminder_fullscreen_title">Due reminder</string>
-    <string name="local_due_reminder_mark_complete">Mark complete</string>
-    <string name="local_due_reminder_snooze">Snooze 5 min</string>
-    <string name="local_due_reminder_snooze_short">Snooze</string>
-    <string name="local_due_reminder_open_card">Open card</string>
-    <string name="local_due_reminder_dismiss">Dismiss</string>
-    <string name="local_due_reminder_account">%1$s on %2$s</string>
-    <string name="local_due_reminder_completed">Card marked complete</string>
-    <string name="local_due_reminder_snoozed">Snoozed for 5 minutes</string>
-    <string name="local_due_reminder_unavailable">This reminder is no longer available</string>
-    <string name="local_due_reminder_untitled_card">Untitled card</string>
 
     <string name="move_list_right">Move list right</string>
     <string name="move_list_left">Move list left</string>
@@ -264,6 +236,7 @@
 
     <string name="error">An error appeared</string>
     <string name="synchronization_failed">Synchronization failed</string>
+    <string name="open_board_failed">Could not open the board</string>
     <string name="operation_not_yet_supported">Not yet supported</string>
     <string name="error_revoking_ac">Error while revoking the access for %1$s</string>
     <string name="error_create_label">Error while creating label %1$s</string>

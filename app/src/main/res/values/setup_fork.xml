@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork-only resources, kept apart from upstream files to avoid merge conflicts. -->
+<resources>
+    <string name="pref_key_local_due_reminders" translatable="false">localDueReminders</string>
+    <string name="pref_key_local_due_reminders_exact_alarm" translatable="false">localDueRemindersExactAlarm</string>
+    <string name="pref_key_local_due_reminders_full_screen" translatable="false">localDueRemindersFullScreen</string>
+</resources>

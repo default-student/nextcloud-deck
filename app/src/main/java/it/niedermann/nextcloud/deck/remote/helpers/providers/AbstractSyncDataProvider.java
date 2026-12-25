@@ -21,8 +21,14 @@ public abstract class AbstractSyncDataProvider<T extends IRemoteEntity> {
 
     @Nullable
     protected final AbstractSyncDataProvider<?> parent;
+    /**
+     * Children are added and removed from many request callback threads at once. Every access to {@link #children}
+     * and {@link #stillGoingDeeper}, including the "all done?" check, must hold this lock; otherwise a lost
+     * remove leaves a child behind forever and the sync never reports this provider as done.
+     */
+    private final Object childrenLock = new Object();
     protected final List<AbstractSyncDataProvider<?>> children = new ArrayList<>();
-    protected volatile boolean stillGoingDeeper = false;
+    protected boolean stillGoingDeeper = false;
 
     public AbstractSyncDataProvider(@Nullable AbstractSyncDataProvider<?> parent) {
         this.parent = parent;
@@ -72,12 +78,9 @@ public abstract class AbstractSyncDataProvider<T extends IRemoteEntity> {
     }
 
     public void addChild(AbstractSyncDataProvider<?> child) {
-        int pending;
-        synchronized (children) {
+        synchronized (childrenLock) {
             children.add(child);
-            pending = children.size();
         }
-        logSyncTree("child added: " + child.getClass().getSimpleName() + "; pending=" + pending);
     }
 
     @SuppressWarnings("UnnecessaryReturnStatement")
@@ -116,56 +119,70 @@ public abstract class AbstractSyncDataProvider<T extends IRemoteEntity> {
 
     public abstract void deleteOnServer(ServerAdapter serverAdapter, long accountId, ResponseCallback<EmptyResponse> callback, T entity, DataBaseAdapter dataBaseAdapter);
 
-    public void childDone(AbstractSyncDataProvider<?> child, ResponseCallback<Boolean> responseCallback, boolean syncChangedSomething) {
-        logSyncTree("child callback: " + child.getClass().getSimpleName() + "; stillGoingDeeper=" + stillGoingDeeper + "; pending=" + pendingChildCount());
-        removeChild(child);
-        if (!stillGoingDeeper && !hasPendingChildren()) {
+    public final void childDone(AbstractSyncDataProvider<?> child, ResponseCallback<Boolean> responseCallback, boolean syncChangedSomething) {
+        final boolean noChildrenLeft;
+        final boolean allDone;
+        synchronized (childrenLock) {
+            removeChild(child);
+            noChildrenLeft = children.isEmpty();
+            allDone = !stillGoingDeeper && noChildrenLeft;
+        }
+        // Notify outside the lock, so that parent and child locks are never held at the same time.
+        if (allDone) {
             if (parent != null) {
                 parent.childDone(this, responseCallback, syncChangedSomething);
             } else {
                 responseCallback.onResponse(syncChangedSomething, IResponseCallback.EMPTY_HEADERS);
             }
+        } else if (noChildrenLeft) {
+            onAllChildrenDoneWhileGoingDeeper(responseCallback, syncChangedSomething);
         }
     }
 
-    protected boolean removeChild(AbstractSyncDataProvider<?> child) {
-        boolean removed;
-        int pending;
-        synchronized (children) {
-            removed = children.remove(child);
-            pending = children.size();
-        }
-        logSyncTree("child removed: " + child.getClass().getSimpleName() + "; removed=" + removed + "; pending=" + pending);
-        return removed;
+    /**
+     * Called (outside of the lock) when the last child has finished, but this provider is still handling the response
+     * of its own request, so it is not done yet. Does nothing by default.
+     */
+    protected void onAllChildrenDoneWhileGoingDeeper(ResponseCallback<Boolean> responseCallback, boolean syncChangedSomething) {
+        // do nothing as a default.
     }
 
-    protected boolean hasPendingChildren() {
-        synchronized (children) {
+    /**
+     * @return {@code true} if at least one child of this provider has not finished yet
+     */
+    protected boolean hasChildren() {
+        synchronized (childrenLock) {
             return !children.isEmpty();
         }
     }
 
-    protected int pendingChildCount() {
-        synchronized (children) {
-            return children.size();
+    protected boolean removeChild(AbstractSyncDataProvider<?> child) {
+        synchronized (childrenLock) {
+            return children.remove(child);
         }
     }
 
     public void doneGoingDeeper(ResponseCallback<Boolean> responseCallback, boolean syncChangedSomething) {
-        stillGoingDeeper = false;
-        logSyncTree("done going deeper; pending=" + pendingChildCount());
+        synchronized (childrenLock) {
+            stillGoingDeeper = false;
+        }
         childDone(this, responseCallback, syncChangedSomething);
     }
 
-    private void logSyncTree(String message) {
-        String provider = getClass().getSimpleName();
-        if ("BoardDataProvider".equals(provider) || "StackDataProvider".equals(provider)) {
-            DeckLog.verbose("[SyncTree] " + provider + " " + message);
+    public void goingDeeper() {
+        synchronized (childrenLock) {
+            stillGoingDeeper = true;
         }
     }
 
-    public void goingDeeper() {
-        stillGoingDeeper = true;
+    /**
+     * @return {@code true} while this provider is still handling the response of its own request or is waiting for at
+     * least one of its children to finish. A provider which failed or has not received its response yet is not in progress.
+     */
+    public boolean isInProgress() {
+        synchronized (childrenLock) {
+            return stillGoingDeeper || !children.isEmpty();
+        }
     }
 
     public abstract List<T> getAllChangedFromDB(DataBaseAdapter dataBaseAdapter, long accountId, Instant lastSync);

@@ -11,6 +11,7 @@
     <string name="simple_close">Затвори</string>
     <string name="simple_filter">Филтер</string>
     <string name="simple_reset">Ресетирање</string>
+    <string name="simple_discard">Отфрли</string>
     <string name="simple_update">Ажурирај</string>
     <string name="simple_export">Извези</string>
     <string name="simple_delete">Избриши</string>
@@ -41,6 +42,7 @@
     <string name="about_translators_transifex_label">Transifex</string>
     <string name="about_source_title">Изворен код</string>
     <string name="about_source">Овој проект е хостиран на GitHub: %1$s</string>
+    <string name="about_issues_title">Проблеми</string>
     <string name="about_translate_title">Преведи</string>
     <string name="about_app_license_title">Лиценца на апликацијата</string>
     <string name="about_app_license_button">Види лиценца</string>
@@ -76,7 +78,7 @@
     <string name="add_board">Додади табла</string>
 
     <string name="label_clear_due_date">Отстрани краен рок</string>
-    <string name="label_clear_done">Не е завршено</string>
+    <string name="label_clear_done">Не е готово</string>
     <string name="label_add">Додади %1$s</string>
 
     <string name="card_edit_details">Детали</string>
@@ -157,7 +159,7 @@
 
     <string name="filter_done_no_filter">Сите</string>
     <string name="filter_done_done">Готово</string>
-    <string name="filter_done_undone">Не е завршено</string>
+    <string name="filter_done_undone">Не е готово</string>
 
     <string name="archived_cards">Архивирани картици</string>
     <string name="attachment_already_exists">Прилогот веќе постои</string>
@@ -226,6 +228,7 @@
     <string name="simple_move">Премести</string>
     <string name="clone_cards">Клонирај картици</string>
     <string name="simple_clone">Клонирај</string>
+    <string name="simple_unassign">Неназначена</string>
     <string name="take_photo">Направи фотографија</string>
     <string name="take_photo_switch_camera">Префрли камера</string>
     <string name="show_all_contacts">Прикажи ги сите контакти</string>

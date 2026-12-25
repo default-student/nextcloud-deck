@@ -7,8 +7,6 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
-
-import java.time.Instant;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkRequest;
@@ -57,6 +55,7 @@ import com.nextcloud.android.sso.exceptions.NextcloudHttpRequestFailedException;
 import com.nextcloud.android.sso.exceptions.UnknownErrorException;
 
 import java.net.HttpURLConnection;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -99,6 +98,7 @@ import it.niedermann.nextcloud.deck.ui.card.CardActionListener;
 import it.niedermann.nextcloud.deck.ui.card.CardAdapter;
 import it.niedermann.nextcloud.deck.ui.card.CreateCardListener;
 import it.niedermann.nextcloud.deck.ui.card.NewCardDialog;
+import it.niedermann.nextcloud.deck.ui.deeplink.BoardDeepLink;
 import it.niedermann.nextcloud.deck.ui.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.deck.ui.exception.ExceptionHandler;
 import it.niedermann.nextcloud.deck.ui.filter.FilterDialogFragment;
@@ -158,6 +158,10 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
     private DrawerMenuInflater<MainActivity> drawerMenuInflater;
     private Menu listMenu;
     private ConnectivityManager.NetworkCallback networkCallback;
+    /**
+     * Whether the FAB may be shown for the current board, see {@link #showEditButtonsIfPermissionsGranted(boolean, boolean)}
+     */
+    private boolean fabAllowed = true;
     private MainActivityNavigationHandler navigationHandler;
     @Nullable
     private TabLayoutMediator mediator;
@@ -350,7 +354,35 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
                             binding.viewPager.registerOnPageChangeCallback(stackChangeCallback);
                         }
                     });
+
+            if (savedInstanceState == null) {
+                openBoardFromDeepLink(getIntent());
+            }
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openBoardFromDeepLink(intent);
+    }
+
+    private void openBoardFromDeepLink(@Nullable Intent intent) {
+        final var optionalBoardDeepLink = BoardDeepLink.from(intent);
+        if (optionalBoardDeepLink.isEmpty()) {
+            return;
+        }
+
+        final var link = optionalBoardDeepLink.get();
+        final var futureResult = mainViewModel.openBoard(link.getAccountName(), link.getBoardRemoteId());
+        futureResult.whenCompleteAsync((result, throwable) -> {
+            if (throwable == null) {
+                return;
+            }
+            DeckLog.warn("Could not open board", link.getBoardRemoteId(), "of", link.getAccountName(), throwable);
+            final var brandColor = ContextCompat.getColor(this, R.color.defaultBrand);
+            ThemedSnackbar.make(binding.coordinatorLayout, R.string.open_board_failed, Snackbar.LENGTH_LONG, brandColor).show();
+        }, ContextCompat.getMainExecutor(this));
     }
 
     private void applyAccount(@NonNull Account account) throws NextcloudFilesAppAccountNotFoundException {
@@ -402,11 +434,7 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
                     @Override
                     public void onResponse(Boolean response, Headers headers) {
                         DeckLog.info("End of synchronization for " + account + " → Stop spinner.");
-                        CallbackUtil.runOnUiThread(MainActivity.this, () -> {
-                            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                                binding.swipeRefreshLayout.setRefreshing(false);
-                            }
-                        });
+                        stopRefreshSpinner();
                     }
 
                     @Override
@@ -414,16 +442,24 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
                         IResponseCallback.super.onError(throwable);
                         DeckLog.info("End of synchronization for " + account + " → Stop spinner.");
                         showSyncFailedSnackbar(account, throwable);
-                        CallbackUtil.runOnUiThread(MainActivity.this, () -> {
-                            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                                binding.swipeRefreshLayout.setRefreshing(false);
-                            } else {
-                                throwable.printStackTrace();
-                            }
-                        });
+                        stopRefreshSpinner();
                     }
                 });
             });
+        });
+    }
+
+    /**
+     * Stops the pull-to-refresh spinner also when this instance is currently stopped (e. g. a card has been opened
+     * while the synchronization was running). Otherwise the spinner would keep spinning after returning and pulling
+     * again would not be possible.
+     */
+    @AnyThread
+    private void stopRefreshSpinner() {
+        runOnUiThread(() -> {
+            if (binding != null) {
+                binding.swipeRefreshLayout.setRefreshing(false);
+            }
         });
     }
 
@@ -448,10 +484,16 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
 
     protected void applyBoard(@NonNull Account account, @NonNull Map<Integer, Long> navigationMap, @Nullable FullBoard currentBoard) {
         DeckLog.verbose("===== Apply Board", currentBoard);
-        filterViewModel.clearFilterInformation(true);
-        binding.toolbar.getMenu().findItem(R.id.filter).setVisible(true);
-        binding.toolbar.getMenu().findItem(R.id.filter_active).setVisible(false);
-        binding.appBarLayout.setExpanded(true);
+
+        // This method gets called on every change of the current board (e. g. a list or label has been added or a
+        // synchronization updated it). Filter and search must only be reset if the user switched to another board.
+        final boolean boardSwitched = filterViewModel.setFilteredBoard(currentBoard == null ? null : currentBoard.getLocalId());
+        if (boardSwitched) {
+            filterViewModel.clearFilterInformation(true);
+            binding.toolbar.getMenu().findItem(R.id.filter).setVisible(true);
+            binding.toolbar.getMenu().findItem(R.id.filter_active).setVisible(false);
+            binding.appBarLayout.setExpanded(true);
+        }
 
         observeSearchTerm(account, currentBoard);
 
@@ -485,7 +527,9 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
                     .ifPresent(menuItemId -> binding.navigationView.setCheckedItem(menuItemId));
         }
 
-        binding.searchView.clearText();
+        if (boardSwitched) {
+            binding.searchView.clearText();
+        }
     }
 
     private void observeSearchTerm(@NonNull Account account, @Nullable FullBoard currentBoard) {
@@ -583,6 +627,7 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        unregisterAutoSyncOnNetworkAvailable();
         this.binding = null;
         this.headerBinding = null;
         if (tabLayoutHelper != null) {
@@ -653,10 +698,15 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
             @Override
             public void onError(Throwable throwable) {
                 IResponseCallback.super.onError(throwable);
-                ThemedSnackbar.make(binding.coordinatorLayout, R.string.synchronization_failed, Snackbar.LENGTH_LONG, account.getColor())
-                        .setAction(R.string.simple_more, v -> showExceptionDialog(throwable, account))
-                        .setAnchorView(binding.fab)
-                        .show();
+                // Called on a worker thread: the views must only be touched on the UI thread and only while they exist
+                runOnUiThread(() -> {
+                    if (binding != null) {
+                        ThemedSnackbar.make(binding.coordinatorLayout, R.string.synchronization_failed, Snackbar.LENGTH_LONG, account.getColor())
+                                .setAction(R.string.simple_more, v -> showExceptionDialog(throwable, account))
+                                .setAnchorView(binding.fab)
+                                .show();
+                    }
+                });
             }
         });
     }
@@ -825,6 +875,7 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
     }
 
     private void showEditButtonsIfPermissionsGranted(boolean currentBoardIsAvailable, boolean currentBoardHasEditPermission) {
+        fabAllowed = !currentBoardIsAvailable || currentBoardHasEditPermission;
         if (currentBoardIsAvailable) {
             if (!currentBoardHasEditPermission) {
                 binding.fab.hide();
@@ -862,9 +913,7 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
         final var builder = new NetworkRequest.Builder();
 
         if (connectivityManager != null) {
-            if (networkCallback != null) {
-                connectivityManager.unregisterNetworkCallback(networkCallback);
-            }
+            unregisterAutoSyncOnNetworkAvailable();
 
             networkCallback = new ConnectivityManager.NetworkCallback() {
                 @Override
@@ -900,6 +949,25 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
     }
 
     /**
+     * Must be called when this instance is destroyed. Otherwise every destroyed instance (e. g. after each rotation)
+     * stays registered, gets leaked and triggers an additional synchronization whenever the network comes back.
+     */
+    private void unregisterAutoSyncOnNetworkAvailable() {
+        if (networkCallback == null) {
+            return;
+        }
+        final var connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (IllegalArgumentException e) {
+                DeckLog.warn("NetworkCallback has already been unregistered:", e.getMessage());
+            }
+        }
+        networkCallback = null;
+    }
+
+    /**
      * @param createdCard The new {@link Card}s data
      */
     @Override
@@ -914,7 +982,11 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
 
     @Override
     public void onDismiss(DialogInterface dialog) {
-        this.binding.fab.show();
+        // Dialogs hide the FAB while they are shown. Bring it back only if the current board may be edited,
+        // otherwise e. g. cancelling "Add board" would show "Add card" on a read-only board.
+        if (fabAllowed) {
+            this.binding.fab.show();
+        }
     }
 
     @Override
@@ -1117,7 +1189,8 @@ public class MainActivity extends AppCompatActivity implements DeleteStackListen
             public void onError(Throwable throwable) {
                 IResponseCallback.super.onError(throwable);
                 if (SyncRepository.isNoOnVoidError(throwable)) {
-                    ExceptionDialogFragment.newInstance(throwable, null).show(getSupportFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+                    // Called on a worker thread: show the dialog on the UI thread and only while the activity is started
+                    showExceptionDialog(throwable, null);
                 }
             }
         });

@@ -101,12 +101,12 @@ public class SyncHelper {
                         if (parallel) {
                             provider.goDeeper(SyncHelper.this, existingEntity, entityFromServer, responseCallback);
                         } else {
-                            DeckLog.verbose("### SYNC sequential start provider=" + provider.getClass().getSimpleName() + " id=" + tmp.getId());
+                            DeckLog.verbose("### SYNC Sequencial!"+tmp.getId());
                             CountDownLatch latch = new CountDownLatch(1);
                             provider.goDeeper(SyncHelper.this, existingEntity, entityFromServer, new ResponseCallback<>(responseCallback.getAccount()) {
                                 @Override
                                 public void onResponse(Boolean response, Headers headers) {
-                                    DeckLog.verbose("### SYNC sequential callback provider=" + provider.getClass().getSimpleName() + " id=" + tmp.getId() + " done; changes=" + response);
+                                    DeckLog.verbose("### SYNC board "+tmp.getId()+" done! Changes: "+response);
                                     latch.countDown();
                                 }
 
@@ -119,9 +119,7 @@ public class SyncHelper {
                                 }
                             });
                             try {
-                                DeckLog.verbose("### SYNC sequential waiting provider=" + provider.getClass().getSimpleName() + " id=" + tmp.getId());
                                 latch.await();
-                                DeckLog.verbose("### SYNC sequential released provider=" + provider.getClass().getSimpleName() + " id=" + tmp.getId());
                             } catch (InterruptedException e) {
                                 onError(e);
                             }
@@ -148,8 +146,15 @@ public class SyncHelper {
                     }
                 }
                 super.onError(throwable);
-                provider.onError(responseCallback);
-                responseCallback.onError(throwable);
+                // Report the error before the provider is detached from its parent: detaching it may finish the
+                // whole sync, and the error must not reach the callback after the sync has already been reported as
+                // finished. While it is being reported, the provider is still registered, so its root provider is
+                // still in progress (see AbstractSyncDataProvider#isInProgress()).
+                try {
+                    responseCallback.onError(throwable);
+                } finally {
+                    provider.onError(responseCallback);
+                }
             }
         }, lastSync);
     }

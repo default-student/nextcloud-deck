@@ -1,19 +1,14 @@
 package it.niedermann.nextcloud.deck.ui.settings;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
@@ -25,7 +20,7 @@ import it.niedermann.nextcloud.deck.DeckLog;
 import it.niedermann.nextcloud.deck.R;
 import it.niedermann.nextcloud.deck.model.Account;
 import it.niedermann.nextcloud.deck.remote.SyncWorker;
-import it.niedermann.nextcloud.deck.reminders.DueReminderScheduler;
+import it.niedermann.nextcloud.deck.reminders.LocalDueReminderSettings;
 import it.niedermann.nextcloud.deck.ui.theme.ThemedSwitchPreference;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
@@ -38,9 +33,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private ThemedSwitchPreference compactPref;
     private ThemedSwitchPreference coverImagesPref;
     private ThemedSwitchPreference compressImageAttachmentsPref;
-    private ThemedSwitchPreference localDueRemindersPref;
-    private Preference localDueRemindersExactAlarmPref;
-    private Preference localDueRemindersFullScreenPref;
+    private ThemedSwitchPreference showExternalImagesPref;
     private ThemedSwitchPreference debuggingPref;
     private ThemedSwitchPreference eTagPref;
 
@@ -67,9 +60,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         coverImagesPref = findPreference(getString(R.string.pref_key_cover_images));
         compactPref = findPreference(getString(R.string.pref_key_compact));
         compressImageAttachmentsPref = findPreference(getString(R.string.pref_key_compress_image_attachments));
-        localDueRemindersPref = findPreference(getString(R.string.pref_key_local_due_reminders));
-        localDueRemindersExactAlarmPref = findPreference(getString(R.string.pref_key_local_due_reminders_exact_alarm));
-        localDueRemindersFullScreenPref = findPreference(getString(R.string.pref_key_local_due_reminders_full_screen));
+        showExternalImagesPref = findPreference(getString(R.string.pref_key_show_external_images));
         eTagPref = findPreference(getString(R.string.pref_key_etags));
 
         debuggingPref = findPreference(getString(R.string.pref_key_debugging));
@@ -103,43 +94,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             DeckLog.error("Could not find preference with key", getString(R.string.pref_key_push_notifications));
         }
 
-        if (localDueRemindersPref != null) {
-            localDueRemindersPref.setOnPreferenceChangeListener((Preference preference, Object newValue) -> {
-                if (Boolean.TRUE.equals(newValue)) {
-                    requestNotificationPermissionIfNeeded();
-                }
-                DueReminderScheduler.setEnabledAndReconcile(requireContext(), Boolean.TRUE.equals(newValue));
-                updateReminderAccessPreferences(Boolean.TRUE.equals(newValue));
-                return true;
-            });
-        } else {
-            DeckLog.error("Could not find preference with key", getString(R.string.pref_key_local_due_reminders));
-        }
-
-        if (localDueRemindersExactAlarmPref != null) {
-            localDueRemindersExactAlarmPref.setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
-            localDueRemindersExactAlarmPref.setOnPreferenceClickListener(preference -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    startActivity(DueReminderScheduler.createExactAlarmSettingsIntent(requireContext()));
-                }
-                return true;
-            });
-        }
-
-        if (localDueRemindersFullScreenPref != null) {
-            final boolean supportsFullScreenAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
-            localDueRemindersFullScreenPref.setVisible(supportsFullScreenAccess);
-            localDueRemindersFullScreenPref.setOnPreferenceClickListener(preference -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    final Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
-                            .setData(Uri.fromParts("package", requireContext().getPackageName(), null));
-                    startActivity(intent);
-                }
-                return true;
-            });
-        }
-        updateReminderAccessPreferences();
-
         final var themePref = findPreference(getString(R.string.pref_key_dark_theme));
         if (themePref != null) {
             themePref.setOnPreferenceChangeListener((Preference preference, Object newValue) -> {
@@ -158,48 +112,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return true;
             });
         }
+
+        // Fork feature: local due reminders
+        LocalDueReminderSettings.bind(this, account.getColor());
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        Stream.of(wifiOnlyPref, compactPref, coverImagesPref, compressImageAttachmentsPref, localDueRemindersPref, debuggingPref, eTagPref)
+        Stream.of(wifiOnlyPref, compactPref, coverImagesPref, compressImageAttachmentsPref, showExternalImagesPref, debuggingPref, eTagPref)
                 .forEach(pref -> pref.applyTheme(account.getColor()));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        updateReminderAccessPreferences();
-    }
-
-    private void updateReminderAccessPreferences() {
-        updateReminderAccessPreferences(DueReminderScheduler.isEnabled(requireContext()));
-    }
-
-    private void updateReminderAccessPreferences(boolean remindersEnabled) {
-        if (localDueRemindersExactAlarmPref != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            localDueRemindersExactAlarmPref.setEnabled(remindersEnabled);
-            localDueRemindersExactAlarmPref.setSummary(DueReminderScheduler.canScheduleExactAlarms(requireContext())
-                    ? R.string.settings_local_due_reminders_exact_alarm_allowed
-                    : R.string.settings_local_due_reminders_exact_alarm_denied);
-        }
-
-        if (localDueRemindersFullScreenPref != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            localDueRemindersFullScreenPref.setEnabled(remindersEnabled);
-            localDueRemindersFullScreenPref.setSummary(DueReminderScheduler.canUseFullScreenIntent(requireContext())
-                    ? R.string.settings_local_due_reminders_full_screen_allowed
-                    : R.string.settings_local_due_reminders_full_screen_denied);
-        }
-    }
-
-    private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
-        }
     }
 
     @NonNull

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork-only resources, kept apart from upstream files to avoid merge conflicts. -->
+<resources>
+    <string name="due_date_quick_pick_15_minutes">In 15 Min.</string>
+    <string name="due_date_quick_pick_1_hour">In 1 Std.</string>
+    <string name="due_date_quick_pick_today">Heute</string>
+    <string name="due_date_quick_pick_tomorrow">Morgen</string>
+    <string name="due_date_quick_pick_times_today">Uhrzeit für heute</string>
+    <string name="due_date_quick_pick_times_tomorrow">Uhrzeit für morgen</string>
+    <string name="due_date_quick_pick_show_times">%1$s, %2$s</string>
+    <string name="due_date_quick_pick_at_day_time">%1$s um %2$s</string>
+    <string name="similar_cards_title">Ähnliche Karten</string>
+    <string name="similar_card_archived">archiviert</string>
+</resources>
